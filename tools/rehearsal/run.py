@@ -94,7 +94,8 @@ class Lab:
             # Playwright's browser can be detached in its own group. Resolve
             # that separately before stopping the unreaped tool process group.
             if hasattr(self,'browser_identities'):
-                self.cleanup_browsers()
+                try: self.cleanup_browsers()
+                except Exception: pass  # Final cleanup reports this independently; still stop the owned tool.
             try: os.killpg(process.pid,signal.SIGTERM)
             except ProcessLookupError: pass
             try: process.communicate(timeout=10)

@@ -146,3 +146,17 @@ class BrowserIdentityBoundary(unittest.TestCase):
             with patch.object(runner.os,'killpg') as kill, self.assertRaisesRegex(RuntimeError,'identity changed'):
                 lab.cleanup_browsers()
             kill.assert_not_called()
+
+
+class IndependentTimeoutCleanup(unittest.TestCase):
+    def test_browser_probe_failure_cannot_skip_owned_node_termination(self):
+        from unittest.mock import Mock
+        lab = object.__new__(runner.Lab)
+        lab.env, lab.log, lab.stage, lab.browser_identities = {}, io.BytesIO(), 'capture', []
+        lab.cleanup_browsers = Mock(side_effect=RuntimeError('Unverified browser identity'))
+        process = Mock(pid=4113)
+        process.communicate.side_effect = [subprocess.TimeoutExpired('node',120),(b'',b'')]
+        with patch.object(runner.subprocess,'Popen',return_value=process), patch.object(runner.os,'killpg') as kill:
+            with self.assertRaises(subprocess.TimeoutExpired): lab.run(['node','capture.cjs'])
+            kill.assert_called_once_with(4113,runner.signal.SIGTERM)
+        lab.log.close()
