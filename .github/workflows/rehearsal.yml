@@ -48,9 +48,7 @@ jobs:
       - name: Start live Git branch proof
         if: inputs.mode == 'live-branch'
         run: |
-          mkdir -p build
-          nohup python3 tools/rehearsal/run.py --mode live-branch > build/live-private.log 2>&1 &
-          echo "$!" > build/live.pid
+          python3 tools/rehearsal/wait_phase.py start
           python3 tools/rehearsal/wait_phase.py v1
       - name: Observe live self-heal before promotion
         if: inputs.mode == 'live-branch'

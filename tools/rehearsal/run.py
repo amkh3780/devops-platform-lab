@@ -178,7 +178,8 @@ class Lab:
         self.k('delete','secret','argocd-initial-admin-secret','--ignore-not-found')
         cm = self.resource('configmap','argocd-cm')
         require(cm['data']['admin.enabled'] == 'false', 'Admin must be disabled')
-        require(self.k('get','secret','argocd-initial-admin-secret',check=False).returncode != 0, 'Bootstrap admin secret remains')
+        absent = self.k('get','secret','argocd-initial-admin-secret','--ignore-not-found','-o','name')
+        require(not absent.stdout.strip(), 'Bootstrap admin secret remains')
         self.checks['adminDisabled'] = True
         self.argo_forward, self.argo_port = self.forward('service/argocd-server', 443, ARGO)
         self.argo_url = 'https://127.0.0.1:'+str(self.argo_port)
@@ -268,7 +269,7 @@ class Lab:
                                               ('create','roles.rbac.authorization.k8s.io',APP,False),
                                               ('create','deployments.apps','default',False),('create','clusterroles','',False)]:
             result = self.k('auth','can-i',verb,resource,'--as='+identity,namespace=namespace or ARGO,check=False)
-            require((result.stdout.strip() == b'yes') == allowed, 'Controller RBAC mismatch')
+            require((result.returncode, result.stdout.strip()) == ((0,b'yes') if allowed else (1,b'no')), 'Controller RBAC mismatch or API failure')
         self.checks['controllerNamespaceRBAC'] = True
         pod = {'apiVersion':'v1','kind':'Pod','metadata':{'name':'denied-privileged','namespace':APP},
                'spec':{'containers':[{'name':'denied','image':'example.invalid/never-pulled:denial','securityContext':{'privileged':True}}]}}
@@ -297,7 +298,8 @@ class Lab:
                 return 'Role' in text and 'not permitted' in text and 'portfolio' in text
             self.wait(rejected, timeout=120)
             if label == 'Role':
-                require(self.k('get','role','forbidden-gitops-role',namespace=APP,check=False).returncode != 0, 'Forbidden Role exists')
+                absent = self.k('get','role','forbidden-gitops-role','--ignore-not-found','-o','name',namespace=APP)
+                require(not absent.stdout.strip(), 'Forbidden Role exists')
             self.k('delete','application',name)
             self.checks['project'+label+'Denied'] = True
         code, body = self.http('/api/v1/applications/'+APP)
