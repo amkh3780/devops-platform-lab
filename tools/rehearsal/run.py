@@ -40,6 +40,7 @@ def fingerprint(path):
 
 class Lab:
     def __init__(self, mode, destination, revisions, branch):
+        require(not subprocess.check_output(['git','status','--porcelain','--untracked-files=normal'], cwd=ROOT), 'Rehearsal requires a clean committed source tree')
         self.mode, self.destination, self.revisions, self.branch = mode, destination, revisions, branch
         self.name = 'portfolio-' + uuid.uuid4().hex[:12]
         (ROOT / 'build').mkdir(exist_ok=True)

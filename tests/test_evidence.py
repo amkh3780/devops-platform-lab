@@ -24,3 +24,14 @@ class EvidenceBoundary(unittest.TestCase):
     def test_raw_log_cannot_be_screenshot(self):
         with self.assertRaisesRegex(ValueError, 'Invalid screenshot path'):
             evidence.screenshot('runtime.log')
+
+    def test_phase_cannot_claim_another_revision_or_version(self):
+        revisions = {'a':'a'*40, 'b':'b'*40, 'c':'c'*40}
+        stages = [dict(phase=p, expectedRevision=revisions[k], observedRevision=revisions[k], version=v)
+                  for p,k,v in [('v1','a','v1'),('self-healed','a','v1'),('v2','b','v2'),('reverted','c','v1')]]
+        evidence.phase_contract(stages, revisions)
+        for field,value in [('expectedRevision','a'*40),('observedRevision','a'*40),('version','v1')]:
+            mutated = [dict(x) for x in stages]
+            mutated[2][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError,'Phase does not match'):
+                evidence.phase_contract(mutated, revisions)

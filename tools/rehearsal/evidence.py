@@ -40,11 +40,20 @@ def screenshot(path):
     return {'file': path.name, 'sha256': hashlib.sha256(data).hexdigest(), 'width': width, 'height': height}
 
 
+def phase_contract(stages, revisions):
+    contract = [('v1','a','v1'),('self-healed','a','v1'),('v2','b','v2'),('reverted','c','v1')]
+    require(len(stages) == len(contract), 'Incomplete experiment')
+    for stage, (phase, revision, version) in zip(stages, contract):
+        require(stage['phase'] == phase and stage['expectedRevision'] == revisions[revision]
+                and stage['observedRevision'] == revisions[revision] and stage['version'] == version,
+                'Phase does not match public Git revision/version contract')
+
+
 def publish(destination, *, mode, source_sha, revisions, stages, drift, checks, cleanup):
     require(mode in {'immutable-replay', 'live-branch'}, 'Invalid mode')
     require(SHA.fullmatch(source_sha), 'Invalid harness SHA')
     require(set(revisions) == {'a', 'b', 'c'} and all(SHA.fullmatch(x) for x in revisions.values()), 'Invalid revisions')
-    require([x['phase'] for x in stages] == ['v1', 'self-healed', 'v2', 'reverted'], 'Incomplete experiment')
+    phase_contract(stages, revisions)
     require(set(drift) == {'injectedReplicas', 'restoredReplicas', 'revisionUnchanged', 'elapsedSeconds'}, 'Invalid drift fields')
     require(drift['injectedReplicas'] == 2 and drift['restoredReplicas'] == 1 and drift['revisionUnchanged'] is True, 'Drift was not repaired')
     require(isinstance(drift['elapsedSeconds'], (int, float)) and 0 <= drift['elapsedSeconds'] <= 180, 'Invalid self-heal duration')
