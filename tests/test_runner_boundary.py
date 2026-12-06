@@ -62,3 +62,27 @@ class RunnerBoundary(unittest.TestCase):
         lab = object.__new__(runner.Lab)
         with self.assertRaisesRegex(RuntimeError,'Harness apply boundary'):
             lab.apply({'kind':'Deployment'})
+
+
+class LiveProcessOwnership(unittest.TestCase):
+    def module(self):
+        spec = importlib.util.spec_from_file_location('coordinator',root/'tools/rehearsal/wait_phase.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_stop_with_missing_identity_is_safe(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as folder, patch.object(module, 'IDENTITY', Path(folder)/'absent'), patch.object(sys, 'argv',['wait_phase.py','stop']), patch.object(module.os,'kill') as kill:
+            module.main()
+            kill.assert_not_called()
+
+    def test_reused_pid_does_not_receive_a_signal(self):
+        import json
+        module = self.module()
+        with tempfile.TemporaryDirectory() as folder:
+            identity = Path(folder)/'identity'
+            identity.write_text(json.dumps({'pid':12345,'starttime':'100'}))
+            with patch.object(module,'IDENTITY',identity), patch.object(sys,'argv',['wait_phase.py','stop']), patch.object(module,'process_identity',return_value={'pid':12345,'starttime':'200'}), patch.object(module.os,'kill') as kill:
+                module.main()
+                kill.assert_not_called()
