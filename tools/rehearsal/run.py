@@ -44,6 +44,11 @@ def namespace_matches(documents, namespace):
                or item.get('metadata',{}).get('namespace') == namespace for item in documents)
 
 
+def forward_ready(output, port):
+    # A Service port (443) may map to a different container port (8080).
+    return re.search(r'^Forwarding from 127\.0\.0\.1:' + str(port) + r' -> [0-9]+$', output, re.M) is not None
+
+
 def fingerprint(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
@@ -223,7 +228,7 @@ class Lab:
         self.processes.append(process)
         def owned_ready():
             require(process.poll() is None, 'Owned port-forward exited; refusing another listener')
-            return f'Forwarding from 127.0.0.1:{port} -> {target}' in output.read_text()
+            return forward_ready(output.read_text(),port)
         self.wait(owned_ready, timeout=70, interval=0.25)
         return process, port
 

@@ -105,3 +105,10 @@ class BootstrapNamespaceBoundary(unittest.TestCase):
         self.assertTrue(runner.namespace_matches([role],'version-demo'))
         self.assertFalse(runner.namespace_matches([role,{'kind':'Secret','metadata':{'namespace':'argocd'}}],'version-demo'))
         self.assertTrue(runner.namespace_matches([{'kind':'CustomResourceDefinition'}],'argocd'))
+
+
+class OwnedForwardReadiness(unittest.TestCase):
+    def test_service_port_can_map_to_different_container_port(self):
+        self.assertTrue(runner.forward_ready('Forwarding from 127.0.0.1:19443 -> 8080\n',19443))
+        self.assertFalse(runner.forward_ready('Forwarding from 127.0.0.1:19999 -> 8080\n',19443))
+        self.assertFalse(runner.forward_ready('error: unable to listen on any of the requested ports',19443))
