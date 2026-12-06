@@ -81,8 +81,23 @@ class Lab:
         self.source_sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 
     def run(self, args, data=None, timeout=180, check=True):
-        result = subprocess.run([str(x) for x in args], cwd=ROOT, input=data, capture_output=True,
-                                timeout=timeout, env=self.env)
+        command = [str(x) for x in args]
+        process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, env=self.env, start_new_session=True)
+        try:
+            stdout, stderr = process.communicate(input=data, timeout=timeout)
+        except BaseException:
+            # The unreaped direct child's PID cannot be reused. Its private
+            # process group includes browser grandchildren; never signal by name.
+            try: os.killpg(process.pid,signal.SIGTERM)
+            except ProcessLookupError: pass
+            try: process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                try: os.killpg(process.pid,signal.SIGKILL)
+                except ProcessLookupError: pass
+                process.communicate(timeout=5)
+            raise
+        result = subprocess.CompletedProcess(command,process.returncode,stdout,stderr)
         self.log.write(result.stdout + result.stderr)
         self.log.flush()
         if result.returncode and 'wait' in [str(x) for x in args]:

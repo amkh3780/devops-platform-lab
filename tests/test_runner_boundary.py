@@ -112,3 +112,20 @@ class OwnedForwardReadiness(unittest.TestCase):
         self.assertTrue(runner.forward_ready('Forwarding from 127.0.0.1:19443 -> 8080\n',19443))
         self.assertFalse(runner.forward_ready('Forwarding from 127.0.0.1:19999 -> 8080\n',19443))
         self.assertFalse(runner.forward_ready('error: unable to listen on any of the requested ports',19443))
+
+
+class TimedOutOwnedSubprocess(unittest.TestCase):
+    def test_timeout_terminates_exact_owned_process_group(self):
+        from unittest.mock import Mock
+        lab = object.__new__(runner.Lab)
+        lab.env = {}
+        lab.log = io.BytesIO()
+        lab.stage = 'capture'
+        process = Mock(pid=4112)
+        process.communicate.side_effect = [subprocess.TimeoutExpired('node',120),(b'',b'')]
+        with patch.object(runner.subprocess,'Popen',return_value=process) as popen, patch.object(runner.os,'killpg') as kill:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                lab.run(['node','capture.cjs'],timeout=120)
+            self.assertTrue(popen.call_args.kwargs['start_new_session'])
+            kill.assert_called_once_with(4112,runner.signal.SIGTERM)
+        lab.log.close()
