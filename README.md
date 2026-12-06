@@ -6,15 +6,15 @@ A verified GitOps portfolio lab: real public Git → Argo CD → hardened Kubern
 
 **[Actual screenshots and reports](docs/evidence/README.md)** · **[Successful hosted acceptance](https://github.com/amkh3780/devops-platform-lab/actions/runs/47636550428)** · [Architecture and access boundaries](docs/architecture.md)
 
-![Actual Argo CD deployment from public Git](docs/evidence/immutable-replay/v2-argo.png)
+![Actual Argo CD deployment from public Git](docs/evidence/live-branch/v2-argo.png)
 
 ## What the experiment proves
 
 - Argo CD fetches real public commits and independently creates a Kustomize-rendered workload; the harness applies only the platform and Application.
 - HTTP version and observed Git SHA agree for `v1 → v2 → real git revert → v1`.
-- A deliberately observed manual replicas1→2 change is repaired by the controller to1 with the source SHA unchanged.
+- A deliberately observed manual `replicas=1→2` change is repaired by the controller to `1` with the source SHA unchanged.
 - Runtime Kubernetes RBAC, Pod Security, AppProject and read-only viewer denial tests pass independently of static policy checks.
-- Original UI/page captures, bounded JSON evidence and verified cleanup are published only after a successful run. A separate watched-branch proof is being verified.
+- Original UI/page captures, bounded JSON evidence and verified cleanup are published only after a successful run. A separate successful live-branch run proves automatic detection of normal Git pushes.
 
 This is a disposable single-node, non-HA functional lab using synthetic data. It does not claim production availability, capacity, zero downtime or network isolation.
 
@@ -22,14 +22,14 @@ This is a disposable single-node, non-HA functional lab using synthetic data. It
 
 | Tool | Purpose |
 | --- | --- |
-| Argo CD3.6.4 | Actual public-Git reconciliation, self-heal and UI evidence |
-| Kubernetes1.34.11 / Kind0.33.0 | Real disposable control plane and workload execution |
+| Argo CD 3.6.4 | Actual public-Git reconciliation, self-heal and UI evidence |
+| Kubernetes 1.34.11 / Kind 0.33.0 | Real disposable control plane and workload execution |
 | Kustomize | Content-hashed ConfigMaps trigger matching release rollouts |
-| OPA / Conftest0.71.1 | Fail-closed whole-render policy and82 negative mutation cases |
-| kubeconform0.8.0 | Strict hash-pinned Kubernetes schema validation |
+| OPA / Conftest 0.71.1 | Fail-closed whole-render policy and 82 negative mutation cases |
+| kubeconform 0.8.0 | Strict hash-pinned workload schema validation |
 | Pod Security Admission | Server-side rejection of privileged Pods in the workload namespace |
-| Gitleaks8.30.1 + path gates | Current tree and every introduced commit scanned; deleted secrets cannot evade history checks |
-| Playwright1.58.2 | Actual TLS UI assertions and original screenshots; independently verified browser cleanup |
+| Gitleaks 8.30.1 + path gates | Current tree and every introduced commit scanned; deleted secrets cannot evade history checks |
+| Playwright 1.58.2 | Actual TLS UI assertions and original screenshots; independently verified browser cleanup |
 | GitHub Actions | Read-only ephemeral runner, pinned action commits, required CI and allowlisted successful artifacts |
 
 Cluster/security binaries, deployment images and upstream manifests have reviewed checksum/digest pins in [versions.lock.json](versions.lock.json) and [bootstrap sources](bootstrap/sources.lock.json). The hosted OS and language patch releases are runner-managed; this is not a bit-for-bit host reproducibility claim.
@@ -44,7 +44,7 @@ gh workflow run rehearsal.yml --repo amkh3780/devops-platform-lab --ref main -f 
 
 [Local requirements, exact commands and experiment semantics](tools/rehearsal/README.md) · [Policy gates and negative tests](policy/README.md) · [Issue-first branch/PR workflow](CONTRIBUTING.md).
 
-The coordinated live-branch mode requires author-managed A→B→C pushes and an initial branch at A; it is not an unattended replay button. The immutable mode is the repeatable read-only acceptance path.
+The coordinated live-branch mode requires author-managed A→B→C pushes and an initial branch at A; it is not an unattended replay button. The historical live branch is now retained at C. The immutable mode is the repeatable read-only acceptance path.
 
 ## Security and delivery
 

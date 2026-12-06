@@ -1,0 +1,18 @@
+{
+  "branch": "demo/live-gitops",
+  "runId": 47636872325,
+  "pushes": [
+    {
+      "phase": "v2",
+      "revision": "0caabb8523ba0e9ef2601576869646c5b31800f9",
+      "startedAt": "2026-12-06T10:12:10.943530+00:00",
+      "confirmedAt": "2026-12-06T10:12:13.969830+00:00"
+    },
+    {
+      "phase": "reverted",
+      "revision": "93e94759c6dac75a16fdb14ce1dd9755104625cd",
+      "startedAt": "2026-12-06T10:14:37.081271+00:00",
+      "confirmedAt": "2026-12-06T10:14:40.121222+00:00"
+    }
+  ]
+}
