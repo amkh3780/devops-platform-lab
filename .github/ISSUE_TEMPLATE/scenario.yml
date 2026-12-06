@@ -1,0 +1,22 @@
+name: Verifiable platform scenario
+description: A focused infrastructure change with observable acceptance
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Concrete problem and expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Acceptance assertions and evidence
+      description: Define actual runtime checks, negative cases and safe screenshot/report fields.
+    validations:
+      required: true
+  - type: textarea
+    id: boundary
+    attributes:
+      label: Resource, credential and cleanup boundaries
+    validations:
+      required: true
