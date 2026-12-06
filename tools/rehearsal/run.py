@@ -39,6 +39,11 @@ def condition_true(resource, name):
     return any(x.get('type') == name and x.get('status') == 'True' for x in conditions)
 
 
+def namespace_matches(documents, namespace):
+    return all(item['kind'] in {'Namespace','CustomResourceDefinition'}
+               or item.get('metadata',{}).get('namespace') == namespace for item in documents)
+
+
 def fingerprint(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
@@ -182,8 +187,11 @@ class Lab:
         # Poll the actual API condition instead; absence/null never counts as ready.
         self.wait(lambda: all(condition_true(self.resource('customresourcedefinition', name), 'Established')
                               for name in ('applications.argoproj.io','appprojects.argoproj.io')), timeout=90, interval=1)
-        for file in ('platform.yaml','workload-access.yaml'):
-            self.k('apply','-f',rendered/file, timeout=120)
+        for file, namespace in (('platform.yaml',ARGO),('workload-access.yaml',APP)):
+            self.stage = 'apply-'+file.split('.')[0]
+            require(namespace_matches(list(yaml.safe_load_all((rendered/file).read_text())),namespace), 'Bootstrap namespace mismatch')
+            self.k('apply','-f',rendered/file, namespace=namespace, timeout=120)
+        self.stage = 'wait-Argo-workloads'
         for kind,name in (('deployment','argocd-redis'),('deployment','argocd-repo-server'),('deployment','argocd-server'),('statefulset','argocd-application-controller')):
             self.k('rollout','status',kind+'/'+name,'--timeout=240s',timeout=260)
         self.k('delete','secret','argocd-initial-admin-secret','--ignore-not-found')

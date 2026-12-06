@@ -96,3 +96,12 @@ class CRDColdStart(unittest.TestCase):
             with self.subTest(obj=obj):
                 self.assertFalse(runner.condition_true(obj,'Established'))
         self.assertTrue(runner.condition_true({'status':{'conditions':[{'type':'Established','status':'True'}]}},'Established'))
+
+
+class BootstrapNamespaceBoundary(unittest.TestCase):
+    def test_metadata_namespace_must_match_explicit_command_namespace(self):
+        role = {'kind':'Role','metadata':{'namespace':'version-demo'}}
+        self.assertFalse(runner.namespace_matches([role],'argocd'))
+        self.assertTrue(runner.namespace_matches([role],'version-demo'))
+        self.assertFalse(runner.namespace_matches([role,{'kind':'Secret','metadata':{'namespace':'argocd'}}],'version-demo'))
+        self.assertTrue(runner.namespace_matches([{'kind':'CustomResourceDefinition'}],'argocd'))
