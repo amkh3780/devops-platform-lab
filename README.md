@@ -58,4 +58,4 @@ Private kubeconfig, TLS keys, raw output, browser process identities and trust/p
 
 [Ticketing DevOps Lab](https://github.com/amkh3780/Ticketing-DevOps-Lab/tree/master/docs/evidence/real-auth) contains the separate real Auth/MongoDB failure, recovery, backup/restore and Grafana evidence. This repository owns the platform experiment and links that work instead of copying unrelated project ownership.
 
-ELK and Sentry remain [separately tracked profiles](https://github.com/amkh3780/devops-platform-lab/issues/5), gated by their own resource, credential, synthetic-event, screenshot and teardown acceptance. They are not represented as delivered experience here.
+[Observability Incident Lab](https://github.com/amkh3780/observability-incident-lab) is the independent ELK and Sentry companion repository tracked in [issue #5](https://github.com/amkh3780/devops-platform-lab/issues/5). Its own issue branches, security gates and disposable rehearsals keep log investigation and error triage separate from this GitOps experiment. Consult that repository’s original evidence and workflow results for the exact validated scope.
