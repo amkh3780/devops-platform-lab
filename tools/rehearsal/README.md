@@ -25,6 +25,8 @@ In both modes the harness patches replicas1→2, checks the API response really 
 
 ## Security assertions and publication
 
-Actual Kubernetes impersonation checks test controller access to its workload namespace and denial for Secrets, Roles and another namespace. Pod Security Admission rejects a privileged test Pod in server dry-run. Negative Argo applications prove repository, namespace and Role kind denials. Anonymous UI is synthetic, loopback and exact-application get-only; sync/delete/log APIs must return403. The builtin administrator is disabled and the initial bootstrap admin Secret is absent before capture.
+Actual Kubernetes impersonation checks test controller access to its workload namespace and denial for Secrets, Roles and another namespace. Pod Security Admission rejects a privileged test Pod in server dry-run. Negative Argo applications prove repository, namespace and direct Pod kind denials. Anonymous UI is synthetic, loopback and exact-application get-only; sync/delete/log APIs must return403. The builtin administrator is disabled and the initial bootstrap admin Secret is absent before capture.
 
 Only eight original screenshots and a closed-schema `summary.json` are uploaded after all assertions and cleanup pass. Raw logs, rendered platform TLS Secret, config files, browser storage and runtime archives are never artifacts. Screenshots are evidence of the UI at capture time; this lab does not establish HA, zero downtime, network isolation or production capacity. Kind's default kindnet does not enforce NetworkPolicy.
+
+The denied-kind runtime fixture uses a direct Pod, which is already visible for child health observation but forbidden by the unchanged AppProject whitelist. Roles stay excluded from the controller settings and denied by Kubernetes RBAC; an excluded resource warning must not be misreported as an AppProject denial.

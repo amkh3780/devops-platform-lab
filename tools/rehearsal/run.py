@@ -63,6 +63,8 @@ class Lab:
         self.private.chmod(0o700)
         self.config = self.private / 'kubeconfig'
         self.processes = []
+        self.browser_identities = []
+        self.browser_groups = set()
         self.log = (self.private / 'runtime.log').open('wb')
         self.stage = 'preflight'
         self.created = False
@@ -76,6 +78,8 @@ class Lab:
                 self.env.pop(key, None)
         self.env['HOME'] = str(self.private / 'home')
         Path(self.env['HOME']).mkdir(mode=0o700)
+        self.env['TMPDIR'] = str(self.private/'tmp')
+        Path(self.env['TMPDIR']).mkdir(mode=0o700)
         self.stages, self.checks = [], {}
         self.drift = {}
         self.source_sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -87,8 +91,10 @@ class Lab:
         try:
             stdout, stderr = process.communicate(input=data, timeout=timeout)
         except BaseException:
-            # The unreaped direct child's PID cannot be reused. Its private
-            # process group includes browser grandchildren; never signal by name.
+            # Playwright's browser can be detached in its own group. Resolve
+            # that separately before stopping the unreaped tool process group.
+            if hasattr(self,'browser_identities'):
+                self.cleanup_browsers()
             try: os.killpg(process.pid,signal.SIGTERM)
             except ProcessLookupError: pass
             try: process.communicate(timeout=10)
@@ -288,7 +294,10 @@ class Lab:
         pods = json.loads(self.k('get','pods','-l','app='+APP,'-o','json',namespace=APP).stdout)
         ids = sorted({s['imageID'] for p in pods['items'] for s in p.get('status',{}).get('containerStatuses',[]) if s.get('ready')})
         require(ids and all('@sha256:' in x for x in ids), 'Missing actual runtime image digest')
-        self.run(['node','tools/rehearsal/capture.cjs',phase,self.destination,self.argo_url,app_url], timeout=120)
+        identity = self.private/('browser-'+phase+'.json')
+        self.browser_identities.append(identity)
+        self.run(['node','tools/rehearsal/capture.cjs',phase,self.destination,self.argo_url,app_url,identity,self.name], timeout=120)
+        require(self.cleanup_browsers(), 'Owned browser cleanup failed')
         forward.terminate()
         forward.wait(timeout=10)
         state = self.resource('application',APP)['status']
@@ -316,7 +325,8 @@ class Lab:
         require(result.returncode != 0 and b'violates PodSecurity' in result.stderr, 'PodSecurity admission did not reject privileged pod')
         self.checks['podSecurityAdmission'] = True
         for label, change in [('Repository',{'repoURL':'https://github.com/example/not-allowed.git'}),
-                              ('Namespace',{}),('Role',{'path':'scenarios/denied/role'})]:
+                              ('Namespace',{}),('Pod',{'path':'scenarios/denied/pod','targetRevision':self.source_sha})]:
+            self.stage = 'negative-project-'+label.lower()
             obj = json.loads(json.dumps(self.application))
             name = 'denied-'+label.lower()
             obj['metadata']['name'] = name
@@ -334,11 +344,11 @@ class Lab:
                     return 'https://github.com/example/not-allowed.git' in text and 'not permitted' in text and 'portfolio' in text
                 if label == 'Namespace':
                     return 'default' in text and 'allowed destinations' in text and 'portfolio' in text
-                return 'Role' in text and 'not permitted' in text and 'portfolio' in text
+                return 'Pod' in text and 'not permitted' in text and 'portfolio' in text
             self.wait(rejected, timeout=120)
-            if label == 'Role':
-                absent = self.k('get','role','forbidden-gitops-role','--ignore-not-found','-o','name',namespace=APP)
-                require(not absent.stdout.strip(), 'Forbidden Role exists')
+            if label == 'Pod':
+                absent = self.k('get','pod','forbidden-gitops-pod','--ignore-not-found','-o','name',namespace=APP)
+                require(not absent.stdout.strip(), 'Forbidden Pod exists')
             self.k('delete','application',name)
             self.checks['project'+label+'Denied'] = True
         code, body = self.http('/api/v1/applications/'+APP)
@@ -374,9 +384,74 @@ class Lab:
             # Live mode never changes the Application targetRevision; author advances real Git separately.
             self.capture(phase,self.revisions[key],version,start)
 
+    def cleanup_browsers(self):
+        """Resolve only the recorded/unique-marked Chromium groups, never pkill."""
+        if not hasattr(self,'browser_identities'):
+            return True
+        marker = ('--class=portfolio-'+self.name).encode()
+        def state(pid):
+            try:
+                fields = Path(f'/proc/{pid}/stat').read_text().rpartition(')')[2].split()
+                return fields[0], int(fields[2]), fields[19]
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                return None
+        def owned(pid):
+            try:
+                directory = Path(f'/proc/{pid}')
+                return directory.stat().st_uid == os.getuid() and marker in (directory/'cmdline').read_bytes().split(b'\0')
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                return False
+        # The private identity records the browser's actual detached PID, not Node.
+        for path in self.browser_identities:
+            if path.exists():
+                identity = json.loads(path.read_text())
+                require(set(identity) == {'pid','starttime','owner'} and identity['owner'] == self.name, 'Invalid private browser identity')
+                pid = identity['pid']
+                require(isinstance(pid,int) and pid>1, 'Invalid browser PID')
+                current = state(pid)
+                if current is not None and current[0] != 'Z':
+                    require(current[2] == identity['starttime'] and owned(pid) and current[1] == pid, 'Browser process identity changed')
+                self.browser_groups.add(pid)
+        # Covers interruption during launch, before launchServer returns its PID.
+        for path in Path('/proc').iterdir():
+            if path.name.isdigit():
+                pid = int(path.name)
+                current = state(pid)
+                if current and current[0] != 'Z' and current[1] == pid and owned(pid):
+                    self.browser_groups.add(pid)
+        def owned_profile(pid):
+            try:
+                args = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
+                prefix = ('--user-data-dir='+str(self.private/'tmp')+'/').encode()
+                return any(arg.startswith(prefix) for arg in args)
+            except (FileNotFoundError,ProcessLookupError,PermissionError):
+                return False
+        def members(group):
+            return [int(p.name) for p in Path('/proc').iterdir() if p.name.isdigit()
+                    and (item:=state(int(p.name))) and item[0] != 'Z' and item[1] == group]
+        for group in self.browser_groups:
+            present = members(group)
+            if not present: continue
+            require(any(owned(pid) or owned_profile(pid) for pid in present), 'Unverified browser process group')
+            try: os.killpg(group,signal.SIGTERM)
+            except ProcessLookupError: pass
+            end = time.monotonic()+10
+            while members(group) and time.monotonic()<end: time.sleep(0.1)
+            if members(group):
+                require(any(owned(pid) or owned_profile(pid) for pid in members(group)), 'Unverified browser process group')
+                try: os.killpg(group,signal.SIGKILL)
+                except ProcessLookupError: pass
+                end = time.monotonic()+5
+                while members(group) and time.monotonic()<end: time.sleep(0.1)
+            if members(group): return False
+        return True
+
     def cleanup(self):
         self.stage = 'scoped-cleanup'
         errors = []
+        browsers_absent = False
+        try: browsers_absent = self.cleanup_browsers()
+        except Exception: errors.append('owned-browser')
         for process in self.processes:
             try:
                 if process.poll() is None:
@@ -405,7 +480,7 @@ class Lab:
             # Runtime credentials are removed even if cluster deletion/probing fails.
             self.log.close()
             shutil.rmtree(self.private)
-        return {'ownedClusterAbsent':absent and not errors,'privateRuntimeRemoved':not self.private.exists(),
+        return {'ownedClusterAbsent':absent and not errors,'ownedBrowsersAbsent':browsers_absent,'privateRuntimeRemoved':not self.private.exists(),
                 'globalKubeconfigUnchanged':self.global_before == fingerprint(self.global_kube)}
 
 

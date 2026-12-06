@@ -129,3 +129,20 @@ class TimedOutOwnedSubprocess(unittest.TestCase):
             self.assertTrue(popen.call_args.kwargs['start_new_session'])
             kill.assert_called_once_with(4112,runner.signal.SIGTERM)
         lab.log.close()
+
+
+class BrowserIdentityBoundary(unittest.TestCase):
+    def test_private_identity_cannot_signal_an_unrelated_process(self):
+        import json
+        import os
+        lab = object.__new__(runner.Lab)
+        with tempfile.TemporaryDirectory() as folder:
+            lab.private = Path(folder)
+            lab.name = 'portfolio-private-test'
+            identity = lab.private/'browser-v1.json'
+            identity.write_text(json.dumps({'pid':os.getpid(),'starttime':'0','owner':lab.name}))
+            lab.browser_identities = [identity]
+            lab.browser_groups = set()
+            with patch.object(runner.os,'killpg') as kill, self.assertRaisesRegex(RuntimeError,'identity changed'):
+                lab.cleanup_browsers()
+            kill.assert_not_called()
