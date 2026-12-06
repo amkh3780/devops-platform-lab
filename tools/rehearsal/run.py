@@ -70,6 +70,8 @@ class Lab:
                                 timeout=timeout, env=self.env)
         self.log.write(result.stdout + result.stderr)
         self.log.flush()
+        if result.returncode and 'wait' in [str(x) for x in args]:
+            print('WAIT_DIAGNOSTIC '+result.stderr.decode(errors='replace')[:1200], flush=True)
         require(not check or result.returncode == 0, 'Command failed in ' + self.stage + ': ' + str(args[0]).split('/')[-1])
         return result
 
