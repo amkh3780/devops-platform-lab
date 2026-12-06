@@ -9,6 +9,6 @@ configMapGenerator:
     files:
       - server.py
     literals:
-      - version=v1
+      - version=v2
 # Keep Kustomize's content hash: each Git release rolls the Deployment to its
 # matching immutable ConfigMap name, including when a Git revert restores v1.
