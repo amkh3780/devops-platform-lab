@@ -57,9 +57,9 @@ def publish(destination, *, mode, source_sha, revisions, stages, drift, checks, 
     require(set(drift) == {'injectedReplicas', 'restoredReplicas', 'revisionUnchanged', 'elapsedSeconds'}, 'Invalid drift fields')
     require(drift['injectedReplicas'] == 2 and drift['restoredReplicas'] == 1 and drift['revisionUnchanged'] is True, 'Drift was not repaired')
     require(isinstance(drift['elapsedSeconds'], (int, float)) and 0 <= drift['elapsedSeconds'] <= 180, 'Invalid self-heal duration')
-    allowed_checks = {'controllerNamespaceRBAC', 'podSecurityAdmission', 'projectRepositoryDenied', 'projectNamespaceDenied', 'projectRoleDenied', 'viewerMutationDenied', 'adminDisabled', 'tlsVerified', 'publicGitHistoryVerified'}
+    allowed_checks = {'controllerNamespaceRBAC', 'podSecurityAdmission', 'projectRepositoryDenied', 'projectNamespaceDenied', 'projectPodDenied', 'viewerMutationDenied', 'adminDisabled', 'tlsVerified', 'publicGitHistoryVerified'}
     require(set(checks) == allowed_checks and all(x is True for x in checks.values()), 'Missing security checks')
-    require(cleanup == {'ownedClusterAbsent': True, 'privateRuntimeRemoved': True, 'globalKubeconfigUnchanged': True}, 'Cleanup not verified')
+    require(cleanup == {'ownedClusterAbsent': True, 'ownedBrowsersAbsent': True, 'privateRuntimeRemoved': True, 'globalKubeconfigUnchanged': True}, 'Cleanup not verified')
     folder = Path(destination)
     report = {'schemaVersion': 1, 'scope': 'disposable single-node Kind lab; no production availability claim',
               'mode': mode, 'harnessRevision': source_sha, 'revisions': revisions,

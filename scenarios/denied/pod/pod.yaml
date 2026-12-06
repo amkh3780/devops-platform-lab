@@ -1,0 +1,31 @@
+# Deliberately NOT permitted by AppProject; valid restricted Pod for a denial test.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: forbidden-gitops-pod
+  namespace: version-demo
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: never-admitted-by-project
+      image: docker.io/library/python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+      command: [python, -c, 'print("synthetic-denial-fixture")']
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 50m
+          memory: 32Mi
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
