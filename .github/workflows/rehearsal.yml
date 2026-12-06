@@ -1,0 +1,83 @@
+name: GitOps acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Immutable replay or author-coordinated real branch movement
+        required: true
+        default: immutable-replay
+        type: choice
+        options: [immutable-replay, live-branch]
+permissions:
+  contents: read
+concurrency:
+  group: gitops-acceptance-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/build/browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: Install verified tools and locked dependencies
+        run: |
+          python3 tools/install.py kind kubectl
+          python3 -m pip install --require-hashes -r tools/security/requirements.txt
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/rehearsal
+          npm exec --prefix tools/rehearsal -- playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libnss3-tools
+      - name: Verify evidence privacy boundary
+        run: |
+          python3 -m unittest discover -s tests -p 'test_evidence.py'
+          python3 -m unittest discover -s tests -p 'test_runner_boundary.py'
+      - name: Replay genuine immutable Git revisions
+        if: inputs.mode == 'immutable-replay'
+        run: python3 tools/rehearsal/run.py
+      - name: Start live Git branch proof
+        if: inputs.mode == 'live-branch'
+        run: |
+          python3 tools/rehearsal/wait_phase.py start
+          python3 tools/rehearsal/wait_phase.py v1
+      - name: Observe live self-heal before promotion
+        if: inputs.mode == 'live-branch'
+        run: python3 tools/rehearsal/wait_phase.py self-healed
+      - name: Observe author-pushed v2 on unchanged watched branch
+        if: inputs.mode == 'live-branch'
+        run: python3 tools/rehearsal/wait_phase.py v2
+      - name: Observe author-pushed Git revert on unchanged watched branch
+        if: inputs.mode == 'live-branch'
+        run: python3 tools/rehearsal/wait_phase.py reverted
+      - name: Verify live runner completed and cleaned up
+        if: inputs.mode == 'live-branch'
+        run: python3 tools/rehearsal/wait_phase.py complete
+      - name: Upload only closed-schema successful evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitops-${{ inputs.mode }}-evidence
+          path: |
+            build/evidence/summary.json
+            build/evidence/v1-argo.png
+            build/evidence/v1-workload.png
+            build/evidence/self-healed-argo.png
+            build/evidence/self-healed-workload.png
+            build/evidence/v2-argo.png
+            build/evidence/v2-workload.png
+            build/evidence/reverted-argo.png
+            build/evidence/reverted-workload.png
+          retention-days: 7
+          if-no-files-found: error
+      - name: Stop owned live runner on failure or cancellation
+        if: always() && inputs.mode == 'live-branch'
+        run: python3 tools/rehearsal/wait_phase.py stop

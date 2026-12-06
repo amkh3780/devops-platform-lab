@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: version-demo
+  labels:
+    app.kubernetes.io/name: version-demo
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: version-demo
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

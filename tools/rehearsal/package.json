@@ -1,0 +1,7 @@
+{
+  "name": "gitops-evidence-capture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Actual loopback Argo CD and synthetic workload browser assertions",
+  "dependencies": {"playwright": "1.58.2"}
+}

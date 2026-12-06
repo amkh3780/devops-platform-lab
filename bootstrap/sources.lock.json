@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "argocdVersion": "v3.6.4",
+  "upstreamCommit": "79451a971995f2e3d61cb6dd222755f78c172afd",
+  "namespaceInstall": {
+    "url": "https://raw.githubusercontent.com/argoproj/argo-cd/79451a971995f2e3d61cb6dd222755f78c172afd/manifests/namespace-install.yaml",
+    "sha256": "3e7ccb75f613b3a889a6eb18dc95489a05c05499c4e454eb566a4883e356e4f7"
+  },
+  "crds": {
+    "url": "https://raw.githubusercontent.com/argoproj/argo-cd/79451a971995f2e3d61cb6dd222755f78c172afd/manifests/install.yaml",
+    "sha256": "e26d1a14dac27b38af2929a6936954da00f00d4b9721acae37d2fd1c59b2f88d",
+    "selection": "Only CustomResourceDefinition objects are extracted; no full-install RBAC is applied."
+  },
+  "images": {
+    "argocd": "quay.io/argoproj/argocd:v3.6.4@sha256:49f36ec5292e8009ef43e6404bdc123d59c0d52f992f9a6c9ec85e011a735121",
+    "redis": "docker.io/library/redis:8.10.4-alpine@sha256:8685dec4bd1a1a8957f9dd07e9b61221c5b6fcf3d338e734838a71a1e522bb24",
+    "versionDemo": "docker.io/library/python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e"
+  },
+  "imageProvenance": {
+    "argocd": "https://quay.io/api/v1/repository/argoproj/argocd/tag/?specificTag=v3.6.4",
+    "dockerOfficialImagesCommit": "ca8aaeeaf40276416f8c9d2e70c0887eb01ff832",
+    "python": {
+      "url": "https://raw.githubusercontent.com/docker-library/repo-info/ca8aaeeaf40276416f8c9d2e70c0887eb01ff832/repos/python/remote/3.13-alpine.md",
+      "sha256": "fbe4adfc7b1ae490df6f134e3da0665adf2a04ded0015a91e5ea57a1f3537028"
+    },
+    "redis": {
+      "url": "https://raw.githubusercontent.com/docker-library/repo-info/ca8aaeeaf40276416f8c9d2e70c0887eb01ff832/repos/redis/remote/8.10.4-alpine.md",
+      "sha256": "33b4298eddfcde297feb7f17dbce8faaf69abb2857a96a697bac81813afec91f",
+      "note": "Compatible 8.10.4 patch release replaces the upstream manifest's 8.10.1; runtime compatibility must pass the actual rehearsal."
+    }
+  }
+}

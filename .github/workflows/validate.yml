@@ -1,0 +1,56 @@
+name: Static validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout complete history without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Reject private paths in the full tree and introduced history
+        env:
+          SECURITY_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          args=()
+          if [[ "$SECURITY_BASE" =~ ^[0-9a-f]{40}$ && ! "$SECURITY_BASE" =~ ^0{40}$ ]]; then
+            args=(--base "$SECURITY_BASE")
+          fi
+          python3 tools/security/check_paths.py "${args[@]}"
+      - name: Install reviewed parser and checksum-pinned security tools
+        run: |
+          python3 -m pip install --require-hashes --only-binary=:all: --no-deps -r tools/security/requirements.txt
+          python3 tools/install.py kubectl gitleaks conftest kubeconform
+      - name: Scan complete tree and introduced Git history without publishing findings
+        env:
+          SECURITY_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          args=()
+          if [[ "$SECURITY_BASE" =~ ^[0-9a-f]{40}$ && ! "$SECURITY_BASE" =~ ^0{40}$ ]]; then
+            args=(--base "$SECURITY_BASE")
+          fi
+          python3 tools/security/check_secrets.py "${args[@]}"
+      - name: Validate rendered manifests and project restrictions
+        run: python3 tools/validate.py
+      - name: Test real policies, publication gates and rehearsal safeguards
+        run: |
+          python3 -m unittest discover -s tools/security -p 'test_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
