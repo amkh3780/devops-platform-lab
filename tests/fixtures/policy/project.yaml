@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: portfolio
+  namespace: argocd
+spec:
+  description: One owned synthetic release workload in one disposable namespace
+  sourceRepos:
+    - https://github.com/amkh3780/devops-platform-lab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: version-demo
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ''
+      kind: Service
+    - group: ''
+      kind: ConfigMap

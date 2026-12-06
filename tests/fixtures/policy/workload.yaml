@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: version-demo
+  namespace: version-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: version-demo}
+  template:
+    metadata:
+      labels: {app: version-demo, app.kubernetes.io/name: version-demo}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: version-demo
+          image: example.invalid/synthetic@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          command: [python, -I, -B, /app/server.py]
+          ports: [{name: http, containerPort: 8080, protocol: TCP}]
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 1, failureThreshold: 30}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 2}
+          volumeMounts: [{name: app, mountPath: /app, readOnly: true}]
+      volumes:
+        - name: app
+          configMap: {name: version-demo-0123456789}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: version-demo, namespace: version-demo}
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: version-demo}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: version-demo-0123456789, namespace: version-demo}
+data:
+  server.py: '# Synthetic policy fixture only; not a runnable application.'
+  version: v1

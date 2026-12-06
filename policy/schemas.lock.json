@@ -1,0 +1,18 @@
+{
+  "kubernetes_version": "1.34.11",
+  "registry_commit": "e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1",
+  "files": [
+    {
+      "name": "deployment-apps-v1.json",
+      "sha256": "92b7a333a49124f5300095d3e7786ca2038b7d6e602c309f73e90631377e4b0a"
+    },
+    {
+      "name": "service-v1.json",
+      "sha256": "8bf019854daed511e7c174896a898173fa65d88ec5937c687a37303d4cc9351b"
+    },
+    {
+      "name": "configmap-v1.json",
+      "sha256": "e0eaddebd677c08aa092b2da2264d86ac4fc34eed112b9fac2945b3f00c1e9b1"
+    }
+  ]
+}

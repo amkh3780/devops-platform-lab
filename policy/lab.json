@@ -1,0 +1,11 @@
+{
+  "lab": {
+    "namespace": "version-demo",
+    "control_namespace": "argocd",
+    "name": "version-demo",
+    "project": "portfolio",
+    "repository": "https://github.com/amkh3780/devops-platform-lab.git",
+    "path": "apps/version-demo",
+    "destination": "https://kubernetes.default.svc"
+  }
+}
