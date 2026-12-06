@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "scope": "disposable single-node Kind lab; no production availability claim",
+  "mode": "immutable-replay",
+  "harnessRevision": "ff3b2afa8f9c897d3ec39c557a81816c2841dd45",
+  "revisions": {
+    "a": "bc72c5b153c91863a00d3395a58386cc53b47df5",
+    "b": "0caabb8523ba0e9ef2601576869646c5b31800f9",
+    "c": "93e94759c6dac75a16fdb14ce1dd9755104625cd"
+  },
+  "stages": [
+    {
+      "phase": "v1",
+      "capturedAt": "2026-12-06T10:07:59.355388+00:00",
+      "expectedRevision": "bc72c5b153c91863a00d3395a58386cc53b47df5",
+      "observedRevision": "bc72c5b153c91863a00d3395a58386cc53b47df5",
+      "version": "v1",
+      "replicas": 1,
+      "sync": "Synced",
+      "health": "Healthy",
+      "operation": "Succeeded",
+      "elapsedSeconds": 13.012,
+      "imageIDs": [
+        "docker.io/library/python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e"
+      ]
+    },
+    {
+      "phase": "self-healed",
+      "capturedAt": "2026-12-06T10:08:04.495033+00:00",
+      "expectedRevision": "bc72c5b153c91863a00d3395a58386cc53b47df5",
+      "observedRevision": "bc72c5b153c91863a00d3395a58386cc53b47df5",
+      "version": "v1",
+      "replicas": 1,
+      "sync": "Synced",
+      "health": "Healthy",
+      "operation": "Succeeded",
+      "elapsedSeconds": 2.206,
+      "imageIDs": [
+        "docker.io/library/python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e"
+      ]
+    },
+    {
+      "phase": "v2",
+      "capturedAt": "2026-12-06T10:08:12.144359+00:00",
+      "expectedRevision": "0caabb8523ba0e9ef2601576869646c5b31800f9",
+      "observedRevision": "0caabb8523ba0e9ef2601576869646c5b31800f9",
+      "version": "v2",
+      "replicas": 1,
+      "sync": "Synced",
+      "health": "Healthy",
+      "operation": "Succeeded",
+      "elapsedSeconds": 7.649,
+      "imageIDs": [
+        "docker.io/library/python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e"
+      ]
+    },
+    {
+      "phase": "reverted",
+      "capturedAt": "2026-12-06T10:08:19.779634+00:00",
+      "expectedRevision": "93e94759c6dac75a16fdb14ce1dd9755104625cd",
+      "observedRevision": "93e94759c6dac75a16fdb14ce1dd9755104625cd",
+      "version": "v1",
+      "replicas": 1,
+      "sync": "Synced",
+      "health": "Healthy",
+      "operation": "Succeeded",
+      "elapsedSeconds": 7.635,
+      "imageIDs": [
+        "docker.io/library/python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e"
+      ]
+    }
+  ],
+  "drift": {
+    "injectedReplicas": 2,
+    "restoredReplicas": 1,
+    "revisionUnchanged": true,
+    "elapsedSeconds": 0.719
+  },
+  "checks": {
+    "publicGitHistoryVerified": true,
+    "adminDisabled": true,
+    "tlsVerified": true,
+    "controllerNamespaceRBAC": true,
+    "podSecurityAdmission": true,
+    "projectRepositoryDenied": true,
+    "projectNamespaceDenied": true,
+    "projectPodDenied": true,
+    "viewerMutationDenied": true
+  },
+  "cleanup": {
+    "ownedClusterAbsent": true,
+    "ownedBrowsersAbsent": true,
+    "privateRuntimeRemoved": true,
+    "globalKubeconfigUnchanged": true
+  },
+  "screenshots": [
+    {
+      "file": "reverted-argo.png",
+      "sha256": "aae80a317866013b628781ed6ee8d9dfdf9df7853dca49a8c4f74799721b34df",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "reverted-workload.png",
+      "sha256": "c00bd82b5f0c00a4c46d38a2b6a6eea891200419423d8e781b979fa9b52a2875",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "self-healed-argo.png",
+      "sha256": "e3f69be403a1862b2c59a40ac4b6fb1643e9e23a9d2d6a79cc8184e163e14fb7",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "self-healed-workload.png",
+      "sha256": "c00bd82b5f0c00a4c46d38a2b6a6eea891200419423d8e781b979fa9b52a2875",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "v1-argo.png",
+      "sha256": "7e0d2a02b045d425b3137480de6a5c5d98fe13b7f840e78763b29ac27b66511b",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "v1-workload.png",
+      "sha256": "c00bd82b5f0c00a4c46d38a2b6a6eea891200419423d8e781b979fa9b52a2875",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "v2-argo.png",
+      "sha256": "64320ada2ec5a92700ff8cbe70232f8018edb963501e02f01398504859d45309",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "v2-workload.png",
+      "sha256": "5e0b46224b7a702a45fb71add80fb0c3402ea790a9d11f1d98120fa62a98d0a2",
+      "width": 1440,
+      "height": 1000
+    }
+  ]
+}
