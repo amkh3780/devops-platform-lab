@@ -86,3 +86,13 @@ class LiveProcessOwnership(unittest.TestCase):
             with patch.object(module,'IDENTITY',identity), patch.object(sys,'argv',['wait_phase.py','stop']), patch.object(module,'process_identity',return_value={'pid':12345,'starttime':'200'}), patch.object(module.os,'kill') as kill:
                 module.main()
                 kill.assert_not_called()
+
+
+class CRDColdStart(unittest.TestCase):
+    def test_missing_null_false_conditions_are_not_established(self):
+        for obj in [{}, {'status':{}}, {'status':{'conditions':None}}, {'status':{'conditions':[]}},
+                    {'status':{'conditions':[{'type':'Established','status':'False'}]}},
+                    {'status':{'conditions':[{'type':'NamesAccepted','status':'True'}]}}]:
+            with self.subTest(obj=obj):
+                self.assertFalse(runner.condition_true(obj,'Established'))
+        self.assertTrue(runner.condition_true({'status':{'conditions':[{'type':'Established','status':'True'}]}},'Established'))

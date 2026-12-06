@@ -34,6 +34,11 @@ def require(value, message):
         raise RuntimeError(message)
 
 
+def condition_true(resource, name):
+    conditions = resource.get('status', {}).get('conditions') or []
+    return any(x.get('type') == name and x.get('status') == 'True' for x in conditions)
+
+
 def fingerprint(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
@@ -173,7 +178,10 @@ class Lab:
                   '--tls-cert',cert,'--tls-key',key,'--output-dir',rendered])
         for file in ('namespaces.yaml','crds.yaml'):
             self.k('apply','--server-side','-f',rendered/file, timeout=120)
-        self.k('wait','--for=condition=Established','crd/applications.argoproj.io','crd/appprojects.argoproj.io','--timeout=60s')
+        # kubectl wait1.34 errors on a just-created CRD with conditions:null.
+        # Poll the actual API condition instead; absence/null never counts as ready.
+        self.wait(lambda: all(condition_true(self.resource('customresourcedefinition', name), 'Established')
+                              for name in ('applications.argoproj.io','appprojects.argoproj.io')), timeout=90, interval=1)
         for file in ('platform.yaml','workload-access.yaml'):
             self.k('apply','-f',rendered/file, timeout=120)
         for kind,name in (('deployment','argocd-redis'),('deployment','argocd-repo-server'),('deployment','argocd-server'),('statefulset','argocd-application-controller')):
